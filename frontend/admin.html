@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Panel - Smart QuickPrint</title>
+
+<style>
+
+body{
+    margin:0;
+    font-family:Segoe UI, Arial, sans-serif;
+    background:linear-gradient(135deg,#1e88e5,#42a5f5);
+}
+
+.header{
+    background:#0d47a1;
+    color:white;
+    padding:15px;
+    text-align:center;
+    font-size:22px;
+    font-weight:bold;
+}
+
+.container{
+    padding:20px;
+}
+
+.cards{
+    display:flex;
+    gap:20px;
+    flex-wrap:wrap;
+    margin-bottom:25px;
+}
+
+.card{
+    flex:1;
+    min-width:200px;
+    background:white;
+    padding:20px;
+    border-radius:12px;
+    box-shadow:0 8px 20px rgba(0,0,0,0.2);
+    text-align:center;
+}
+
+.card h2{
+    margin:0;
+    font-size:28px;
+    color:#0d47a1;
+}
+
+.card p{
+    margin:8px 0 0;
+    color:#555;
+}
+
+.table-container{
+    background:white;
+    padding:20px;
+    border-radius:12px;
+    box-shadow:0 8px 20px rgba(0,0,0,0.2);
+}
+
+table{
+    width:100%;
+    border-collapse:collapse;
+}
+
+th, td{
+    padding:10px;
+    text-align:center;
+    border-bottom:1px solid #ddd;
+}
+
+th{
+    background:#1976d2;
+    color:white;
+}
+
+tr:hover{
+    background:#f1f1f1;
+}
+
+.refresh-btn{
+    margin-top:15px;
+    padding:10px 15px;
+    border:none;
+    border-radius:8px;
+    background:#43a047;
+    color:white;
+    cursor:pointer;
+}
+
+.refresh-btn:hover{
+    background:#388e3c;
+}
+
+.footer{
+    text-align:center;
+    padding:15px;
+    font-size:14px;
+    color:white;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="header">
+📊 Smart QuickPrint - Admin Dashboard
+</div>
+
+<div class="container">
+
+<!-- SUMMARY CARDS -->
+<div class="cards">
+
+<div class="card">
+<h2>{{ today_pages }}</h2>
+<p>Pages Printed Today</p>
+</div>
+
+<div class="card">
+<h2>{{ today_jobs }}</h2>
+<p>Jobs Today</p>
+</div>
+
+<div class="card">
+<h2>₹ {{ today_revenue }}</h2>
+<p>Revenue Today</p>
+</div>
+
+</div>
+
+<!-- DAILY RECORD TABLE -->
+<div class="table-container">
+<h3>Date-wise Record</h3>
+
+<table>
+<tr>
+<th>Date</th>
+<th>Total Pages</th>
+<th>Total Jobs</th>
+<th>Revenue</th>
+<th>Total Revenue (₹)</th>
+
+</tr>
+
+{% for date, data in daily_record.items() %}
+<tr>
+<td>{{ date }}</td>
+<td>{{ data.total_pages }}</td>
+<td>{{ data.total_jobs }}</td>
+<td>₹ {{ data.total_pages * price_per_page }}</td>
+<td>{{ data.total_revenue }}</td>
+
+</tr>
+{% endfor %}
+
+</table>
+<br><br>
+
+<div class="table-container">
+<h3>Registered Users</h3>
+
+<table>
+<tr>
+<th>ID</th>
+<th>Name</th>
+<th>Phone</th>
+<th>Email</th>
+</tr>
+
+{% for user in users %}
+<tr>
+<td>{{ user.id }}</td>
+<td>{{ user.name }}</td>
+<td>{{ user.phone }}</td>
+<td>{{ user.email }}</td>
+</tr>
+{% endfor %}
+
+</table>
+</div>
+
+<button class="refresh-btn" onclick="location.reload()">
+Refresh Data
+</button>
+
+</div>
+
+</div>
+
+<div class="footer">
+Smart QuickPrint Kiosk | Developed by Ujjwal Rai
+</div>
+
+<script>
+// Auto refresh every 60 seconds
+setTimeout(function(){
+    location.reload();
+},60000);
+let idleTimer;
+
+function resetTimer() {
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(() => {
+        window.location.href = "/";
+    }, 120000);
+}
+
+document.onload = resetTimer;
+document.onmousemove = resetTimer;
+document.onkeypress = resetTimer;
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,156 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+    <title>Printing...</title>
+    <style>
+        body {
+            font-family: Arial;
+            background: linear-gradient(180deg, #1e88e5 0%, #1565c0 100%);
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            text-align: center;
+        }
+
+        .panel {
+            width: min(92vw, 460px);
+            background: rgba(0, 0, 0, 0.12);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 16px;
+            padding: 24px;
+           
+        }
+
+        .printer {
+            position: relative;
+            width: 170px;
+            height: 110px;
+            margin: 0 auto 18px;
+        }
+
+        .printer-top {
+            width: 170px;
+            height: 62px;
+            background: #f2f2f2;
+            border-radius: 10px;
+            margin: 0 auto;
+        }
+
+        .printer-paper {
+            width: 120px;
+            height: 76px;
+            background: white;
+            position: absolute;
+            left: 25px;
+            top: -20px;
+            border-radius: 2px;
+            animation: paperMove 1.8s infinite ease-in-out;
+        }
+
+        .printer-output {
+            width: 120px;
+            height: 18px;
+            background: #d9d9d9;
+            position: absolute;
+            left: 25px;
+            bottom: 0;
+            border-radius: 0 0 6px 6px;
+        }
+
+        .spinner {
+            border: 5px solid rgba(255, 255, 255, 0.35);
+            border-top: 5px solid #fff;
+            border-radius: 50%;
+            width: 54px;
+            height: 54px;
+            margin: 8px auto 14px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @keyframes paperMove {
+            0% { transform: translateY(0); }
+            50% { transform: translateY(12px); }
+            100% { transform: translateY(0); }
+        }
+
+        h2 {
+            margin: 0 0 8px;
+            font-size: 28px;
+        }
+
+        p {
+            margin: 6px 0;
+        }
+    </style>
+</head>
+<body>
+
+<div class="panel">
+    <div class="printer" aria-hidden="true">
+        <div class="printer-paper"></div>
+        <div class="printer-top"></div>
+        <div class="printer-output"></div>
+    </div>
+
+    <div class="spinner"></div>
+    <h2 id="title">Printing in Progress...</h2>
+    <p id="message">Please wait while we send your document to the connected printer.</p>
+</div>
+
+<script>
+(function () {
+    const params = new URLSearchParams(window.location.search);
+    const pathParts = window.location.pathname.split("/").filter(Boolean);
+    const jobIdFromPath = pathParts.length >= 2 && pathParts[0] === "printing" ? pathParts[1] : null;
+    const jobId = jobIdFromPath || params.get("job_id");
+    const titleEl = document.getElementById("title");
+    const messageEl = document.getElementById("message");
+
+    if (!jobId) {
+        titleEl.innerText = "Missing Job";
+        messageEl.innerText = "No print job id found. Redirecting...";
+        setTimeout(() => window.location.href = "/", 2500);
+        return;
+    }
+
+    const poll = () => {
+        fetch("/api/job_status?job_id=" + encodeURIComponent(jobId))
+            .then(res => res.json())
+            .then(data => {
+                const status = data.status;
+
+                if (status === "printed") {
+                    titleEl.innerText = "Print Completed";
+                    messageEl.innerText = "Your document has been printed successfully.";
+                    setTimeout(() => window.location.href = "/", 2500);
+                    return;
+                }
+
+                if (status === "print_failed") {
+                    titleEl.innerText = "Print Failed";
+                    messageEl.innerText = "Printer request failed. Please contact support.";
+                    setTimeout(() => window.location.href = "/", 4000);
+                    return;
+                }
+
+                setTimeout(poll, 1500);
+            })
+            .catch(() => {
+                setTimeout(poll, 2000);
+            });
+    };
+
+    poll();
+})();
+</script>
+
+</body>
+</html>

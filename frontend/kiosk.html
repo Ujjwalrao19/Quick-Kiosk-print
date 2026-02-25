@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart QuickPrint Kiosk</title>
+
+<style>
+
+body{
+    margin:0;
+    font-family: 'Segoe UI', sans-serif;
+    background: linear-gradient(135deg,#1e3c72,#2a5298);
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    height:100vh;
+    color:white;
+}
+
+.card{
+    background:white;
+    color:#333;
+    padding:30px;
+    border-radius:20px;
+    width:380px;
+    text-align:center;
+    box-shadow:0 15px 40px rgba(0,0,0,0.3);
+    position:relative;
+}
+
+.title{
+    font-size:26px;
+    font-weight:bold;
+    margin-bottom:10px;
+}
+
+.amount{
+    font-size:20px;
+    margin-bottom:15px;
+}
+
+.qr{
+    width:250px;
+    height:250px;
+    margin:10px auto;
+}
+
+.status{
+    margin-top:20px;
+    font-size:18px;
+    min-height:30px;
+}
+
+/* TICK */
+.tick{
+    font-size:80px;
+    color:#00c853;
+    display:none;
+}
+
+/* LOADER */
+.loader{
+    border:6px solid #eee;
+    border-top:6px solid #1e88e5;
+    border-radius:50%;
+    width:60px;
+    height:60px;
+    animation: spin 1s linear infinite;
+    margin:15px auto;
+    display:none;
+}
+
+@keyframes spin{
+    100%{ transform:rotate(360deg);}
+}
+
+/* PRINTER ANIMATION */
+
+.printer{
+    width:120px;
+    height:70px;
+    background:#333;
+    margin:20px auto 0;
+    border-radius:10px;
+    position:relative;
+    display:none;
+}
+
+.paper{
+    width:90px;
+    height:0;
+    background:white;
+    position:absolute;
+    left:15px;
+    top:60px;
+    border-radius:3px;
+}
+
+.printing .paper{
+    animation: paperMove 3s linear forwards;
+}
+
+@keyframes paperMove{
+    0% { height:0; }
+    100% { height:120px; }
+}
+
+.footer{
+    position:absolute;
+    bottom:10px;
+    font-size:13px;
+    opacity:0.6;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="card">
+
+<div class="title">SMART QUICKPRINT</div>
+
+<div class="amount" id="amountText">
+Amount: ₹--
+</div>
+
+<img id="qrImage" class="qr">
+
+<div class="status" id="statusText">
+Waiting for payment...
+</div>
+
+<div class="tick" id="tickMark">✔</div>
+<div class="loader" id="loader"></div>
+
+<div class="printer" id="printer">
+    <div class="paper" id="paper"></div>
+</div>
+
+</div>
+
+<div class="footer">
+Powered by Smart Kiosk Printer
+</div>
+
+<!-- SOUND FILE -->
+<audio id="successSound">
+    <source src="https://www.soundjay.com/buttons/sounds/button-3.mp3" type="audio/mpeg">
+</audio>
+
+<script>
+
+window.onload = function(){
+
+    const params = new URLSearchParams(window.location.search);
+    const jobId = params.get("job_id");
+
+    let amount = 0;
+    const upiID = "9416215283@ybl";
+    let paymentSoundPlayed = false;
+
+    // Fetch payment details
+    function fetchPaymentDetails(){
+
+        amount = 20;   // Fixed demo amount
+
+        document.getElementById("amountText").innerHTML =
+        "Amount: ₹" + amount;
+
+        generateQR();
+    }
+
+    function generateQR(){
+
+    const upiLink =
+    "upi://pay?pa=9416215283@ybl" +
+    "&pn=SmartQuickPrint" +
+    "&am=20" +
+    "&cu=INR";
+
+    const qrURL =
+    "https://api.qrserver.com/v1/create-qr-code/?size=250x250&data="
+    + encodeURIComponent(upiLink);
+
+    document.getElementById("qrImage").src = qrURL;
+}
+
+    // CHECK STATUS EVERY 2 SEC
+    setInterval(checkStatus,2000);
+
+    function checkStatus(){
+
+    if(!jobId) return;
+
+    fetch("/status?job_id=" + jobId)
+    .then(res=>res.json())
+    .then(data=>{
+
+        if(data.status==="waiting_payment"){
+            document.getElementById("statusText").innerHTML =
+            "Waiting for payment...";
+        }
+
+        if(data.status==="paid"){
+            document.getElementById("statusText").innerHTML =
+            "Payment Successful!";
+            document.getElementById("tickMark").style.display="block";
+        }
+
+        if(data.status==="printing"){
+            document.getElementById("statusText").innerHTML =
+            "Printing in process...";
+            document.getElementById("loader").style.display="block";
+            document.getElementById("printer").style.display="block";
+            document.getElementById("printer").classList.add("printing");
+        }
+
+        if(data.status==="printed"){
+            document.getElementById("statusText").innerHTML =
+            "Print Completed!";
+            document.getElementById("loader").style.display="none";
+
+            setTimeout(()=>{
+                window.location.href="/";
+            },5000);
+        }
+    });
+}
+
+    // Idle reset
+    let idleTimer;
+    function resetTimer(){
+        clearTimeout(idleTimer);
+        idleTimer=setTimeout(()=>{
+            window.location.href="/";
+        },120000);
+    }
+
+    document.onmousemove=resetTimer;
+    document.onkeypress=resetTimer;
+
+    // START
+    fetchPaymentDetails();
+    resetTimer();
+};
+
+
+</script>
+
+    
+</body>
+</html>

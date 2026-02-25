@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Register - Smart QuickPrint</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: "Segoe UI", Tahoma, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: linear-gradient(135deg, #1e88e5, #42a5f5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 420px;
+      background: #fff;
+      border-radius: 18px;
+      padding: 24px 22px 28px;
+      box-shadow: 0 15px 40px rgba(0,0,0,0.2);
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 10px;
+    }
+
+    .header h1 {
+      margin: 0;
+      color: #0d47a1;
+      font-size: 1.6rem;
+    }
+
+    .header p {
+      margin: 6px 0 0;
+      color: #555;
+      font-size: 0.95rem;
+    }
+
+    /* Progress bar */
+    .progress {
+      margin: 18px 0 22px;
+      background: #e3f2fd;
+      border-radius: 10px;
+      overflow: hidden;
+      height: 10px;
+    }
+
+    .progress-bar {
+      width: 20%; /* Step 1 of 5 */
+      height: 100%;
+      background: #1e88e5;
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 0.9rem;
+      color: #333;
+      font-weight: 600;
+    }
+
+    input {
+      width: 100%;
+      padding: 12px 12px;
+      border-radius: 10px;
+      border: 1px solid #ccc;
+      font-size: 1rem;
+      outline: none;
+    }
+
+    input:focus {
+      border-color: #1e88e5;
+      box-shadow: 0 0 0 2px rgba(30,136,229,0.15);
+    }
+
+    .btn {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 12px;
+      background: #43a047;
+      color: #fff;
+      font-size: 1.05rem;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .note {
+      margin-top: 12px;
+      font-size: 0.8rem;
+      color: #666;
+      text-align: center;
+    }
+
+    .error {
+      color: #d32f2f;
+      font-size: 0.85rem;
+      margin-top: 6px;
+      display: none;
+      text-align: center;
+    }
+
+    @media (max-width: 400px) {
+      .header h1 {
+        font-size: 1.4rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="card">
+    <div class="header">
+      <h1>👤 Register</h1>
+      <p>Enter your details to continue</p>
+    </div>
+
+    <div class="progress">
+      <div class="progress-bar"></div>
+    </div>
+
+    <form id="registerForm">
+      <div class="form-group">
+        <label for="name">Full Name *</label>
+        <input type="text" id="name" required placeholder="Enter your name">
+      </div>
+
+      <div class="form-group">
+        <label for="phone">Phone Number *</label>
+        <input type="tel" id="phone" required placeholder="Enter your phone number">
+      </div>
+
+      <div class="form-group">
+        <label for="email">Email (optional)</label>
+        <input type="email" id="email" placeholder="Enter your email">
+      </div>
+
+      <button type="submit" class="btn">Register & Continue</button>
+
+      <div class="error" id="errorMsg">Please fill all required fields correctly.</div>
+    </form>
+
+    <div class="note">
+      Your details are used only for this kiosk session.
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById("registerForm");
+    const errorMsg = document.getElementById("errorMsg");
+
+    form.addEventListener("submit", async function(e) {
+      e.preventDefault();
+
+      const name = document.getElementById("name").value.trim();
+      const phone = document.getElementById("phone").value.trim();
+      const email = document.getElementById("email").value.trim();
+
+      if (!name || !phone) {
+        errorMsg.style.display = "block";
+        return;
+      }
+
+      errorMsg.style.display = "none";
+
+      // Send data to backend
+      try {
+        const res = await fetch("/api/register", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ name, phone, email })
+        });
+
+        const data = await res.json();
+
+        if (data.success) {
+          // Save user id in localStorage for session
+          localStorage.setItem("user_id", data.user_id);
+
+          // Go to next page (Upload page - we will build it next)
+          window.location.href = "/upload";
+        } else {
+          errorMsg.textContent = "Registration failed. Try again.";
+          errorMsg.style.display = "block";
+        }
+
+      } catch (err) {
+        errorMsg.textContent = "Server error. Check backend.";
+        errorMsg.style.display = "block";
+      }
+    });
+    let idleTimer;
+
+function resetTimer() {
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(() => {
+        window.location.href = "/";
+    }, 120000);
+}
+
+document.onload = resetTimer;
+document.onmousemove = resetTimer;
+document.onkeypress = resetTimer;
+
+  </script>
+
+</body>
+</html>

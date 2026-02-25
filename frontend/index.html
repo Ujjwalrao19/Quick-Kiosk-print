@@ -1,0 +1,194 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Smart QuickPrint Kiosk</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: "Segoe UI", Tahoma, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: linear-gradient(135deg, #0d47a1, #1e88e5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+    }
+
+    .kiosk-container {
+      width: 90%;
+      max-width: 900px;
+      background: #ffffff;
+      color: #222;
+      border-radius: 20px;
+      padding: 30px 20px 40px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.25);
+    }
+
+    .title {
+      font-size: 2.2rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+      color: #0d47a1;
+    }
+
+    .subtitle {
+      font-size: 1.1rem;
+      margin-bottom: 25px;
+      color: #555;
+    }
+
+    .qr-wrapper {
+      display: flex;
+      justify-content: center;
+      margin: 20px 0 10px;
+    }
+
+    .qr-card {
+      background: #f5f7fa;
+      padding: 20px;
+      border-radius: 16px;
+      box-shadow: 0 0 0 0 rgba(30,136,229,0.7);
+      animation: glow 2s infinite alternate;
+    }
+
+    @keyframes glow {
+      from {
+        box-shadow: 0 0 10px rgba(30,136,229,0.4);
+      }
+      to {
+        box-shadow: 0 0 25px rgba(30,136,229,0.9);
+      }
+    }
+
+    .qr-card img {
+      width: 260px;
+      height: 260px;
+      object-fit: contain;
+    }
+
+    .instruction {
+      margin-top: 20px;
+      font-size: 1.2rem;
+      font-weight: 600;
+      color: #1e88e5;
+    }
+
+    .hint {
+      margin-top: 8px;
+      font-size: 0.95rem;
+      color: #666;
+    }
+
+    .footer {
+      margin-top: 30px;
+      font-size: 0.9rem;
+      color: #777;
+    }
+
+    @media (max-width: 600px) {
+      .title {
+        font-size: 1.7rem;
+      }
+      .qr-card img {
+        width: 200px;
+        height: 200px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="kiosk-container">
+    <div class="title">Smart QuickPrint Kiosk</div>
+    <div class="subtitle">Scan the QR code below to print your documents</div>
+
+    <div class="qr-wrapper">
+      <div class="qr-card">
+        <img id="qrImage" alt="QR Code" />
+      </div>
+    </div>
+
+    <div class="instruction">Scan with your phone to start</div>
+    <div class="hint">Upload PDF/Image • Choose pages • Pay • Print</div>
+
+    <div style="
+    margin-top:25px;
+    padding:12px 20px;
+    background:#e3f2fd;
+    border-radius:12px;
+    font-weight:600;
+    font-size:18px;
+    color:#0d47a1;">
+    📄 Remaining Paper: 
+    <span id="pageCount">Loading...</span>
+</div>
+
+  </div>
+
+  <script>
+    const qrAPI = "https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=";
+    const qrImage = document.getElementById("qrImage");
+
+    async function loadQr() {
+      try {
+        const res = await fetch("/api/server_info");
+        const info = await res.json();
+        const mobileAppURL = info.register_url || `http://${info.host}:${info.port}/register`;
+        qrImage.src = qrAPI + encodeURIComponent(mobileAppURL);
+      } catch (err) {
+        const host = window.location.hostname;
+        const mobileAppURL = (host === "localhost" || host === "127.0.0.1")
+          ? "10.51.1.227:5000/register"
+          : `${window.location.origin}/register`;
+        qrImage.src = qrAPI + encodeURIComponent(mobileAppURL);
+      }
+    }
+
+    loadQr();
+
+    let idleTimer;
+
+    function resetTimer() {
+      clearTimeout(idleTimer);
+      idleTimer = setTimeout(() => {
+        window.location.href = "/";
+      }, 120000);
+    }
+
+    document.onload = resetTimer;
+    document.onmousemove = resetTimer;
+    document.onkeypress = resetTimer;
+
+async function loadPageCount() {
+    try {
+        const response = await fetch("/api/page_status");
+        const data = await response.json();
+
+        document.getElementById("pageCount").innerText =
+            data.remaining_pages;
+
+    } catch (error) {
+        document.getElementById("pageCount").innerText = "Error";
+        console.error("Error fetching page count:", error);
+    }
+}
+
+loadPageCount();
+
+if(data.remaining_pages <= 0){
+    document.getElementById("pageCount").innerText = "OUT OF PAPER";
+    document.getElementById("pageCount").style.color = "red";
+}
+setInterval(loadPageCount, 3000);
+
+  </script>
+
+</body>
+</html>

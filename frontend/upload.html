@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Upload Document - Smart QuickPrint</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: "Segoe UI", Tahoma, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: linear-gradient(135deg, #1e88e5, #42a5f5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 420px;
+      background: #fff;
+      border-radius: 18px;
+      padding: 24px 22px 28px;
+      box-shadow: 0 15px 40px rgba(0,0,0,0.2);
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 10px;
+    }
+
+    .header h1 {
+      margin: 0;
+      color: #0d47a1;
+      font-size: 1.6rem;
+    }
+
+    .header p {
+      margin: 6px 0 0;
+      color: #555;
+      font-size: 0.95rem;
+    }
+
+    /* Progress bar */
+    .progress {
+      margin: 18px 0 22px;
+      background: #e3f2fd;
+      border-radius: 10px;
+      overflow: hidden;
+      height: 10px;
+    }
+
+    .progress-bar {
+      width: 40%; /* Step 2 of 5 */
+      height: 100%;
+      background: #1e88e5;
+    }
+
+    .upload-box {
+      border: 2px dashed #90caf9;
+      border-radius: 14px;
+      padding: 30px 15px;
+      text-align: center;
+      color: #1e88e5;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .upload-box.dragover {
+      background: #e3f2fd;
+      border-color: #1e88e5;
+    }
+
+    .upload-box h3 {
+      margin: 0 0 8px;
+      font-size: 1.1rem;
+    }
+
+    .upload-box p {
+      margin: 0;
+      font-size: 0.9rem;
+      color: #555;
+    }
+
+    .file-info {
+      margin-top: 12px;
+      font-size: 0.9rem;
+      color: #333;
+      display: none;
+      text-align: center;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 12px;
+      background: #43a047;
+      color: #fff;
+      font-size: 1.05rem;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 18px;
+    }
+
+    .btn:disabled {
+      background: #a5d6a7;
+      cursor: not-allowed;
+    }
+
+    .error {
+      color: #d32f2f;
+      font-size: 0.85rem;
+      margin-top: 10px;
+      display: none;
+      text-align: center;
+    }
+
+    input[type="file"] {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="card">
+    <div class="header">
+      <h1>📄 Upload Document</h1>
+      <p>Select a PDF or Image to print</p>
+    </div>
+
+    <div class="progress">
+      <div class="progress-bar"></div>
+    </div>
+
+    <div class="upload-box" id="uploadBox">
+      <h3>Tap or Drag & Drop File</h3>
+      <p>Supported: PDF, JPG, PNG</p>
+    </div>
+
+    <input type="file" id="fileInput" accept=".pdf,image/*" />
+
+    <div class="file-info" id="fileInfo"></div>
+
+    <button class="btn" id="nextBtn" disabled>Upload & Continue</button>
+
+    <div class="error" id="errorMsg">Please select a valid file.</div>
+  </div>
+
+  <script>
+const uploadBox = document.getElementById("uploadBox");
+const fileInput = document.getElementById("fileInput");
+const fileInfo = document.getElementById("fileInfo");
+const nextBtn = document.getElementById("nextBtn");
+const errorMsg = document.getElementById("errorMsg");
+
+let selectedFile = null;
+
+
+// Click to open file picker
+uploadBox.addEventListener("click", () => {
+  fileInput.click();
+});
+
+
+// Drag & drop
+uploadBox.addEventListener("dragover", (e) => {
+  e.preventDefault();
+  uploadBox.classList.add("dragover");
+});
+
+uploadBox.addEventListener("dragleave", () => {
+  uploadBox.classList.remove("dragover");
+});
+
+uploadBox.addEventListener("drop", (e) => {
+  e.preventDefault();
+  uploadBox.classList.remove("dragover");
+
+  if (e.dataTransfer.files.length > 0) {
+    handleFile(e.dataTransfer.files[0]);
+  }
+});
+
+
+// File picker change
+fileInput.addEventListener("change", () => {
+  if (fileInput.files.length > 0) {
+    handleFile(fileInput.files[0]);
+  }
+});
+
+
+// Validate file
+function handleFile(file)
+{
+  const allowedTypes = [
+    "application/pdf",
+    "image/jpeg",
+    "image/png",
+    "image/jpg"
+  ];
+
+  if (!allowedTypes.includes(file.type))
+  {
+    errorMsg.innerText = "Only PDF, JPG, PNG allowed";
+    errorMsg.style.display = "block";
+
+    fileInfo.style.display = "none";
+    nextBtn.disabled = true;
+
+    return;
+  }
+
+  errorMsg.style.display = "none";
+
+  selectedFile = file;
+
+  fileInfo.style.display = "block";
+  fileInfo.innerText = "Selected: " + file.name;
+
+  nextBtn.disabled = false;
+}
+
+
+// Upload file
+nextBtn.addEventListener("click", async () =>
+{
+  if (!selectedFile)
+  {
+    alert("Please select a file first");
+    return;
+  }
+
+  const formData = new FormData();
+  formData.append("file", selectedFile);
+
+  nextBtn.innerText = "Uploading...";
+  nextBtn.disabled = true;
+
+  try
+  {
+    const response = await fetch("/api/upload",
+    {
+      method: "POST",
+      body: formData
+    });
+
+    if (!response.ok)
+    {
+      throw new Error("Server returned error");
+    }
+
+    const data = await response.json();
+
+    console.log("Server response:", data);
+
+
+    // ✅ SUCCESS CASE
+    if (data.success === true && data.job_id)
+    {
+      // ⭐ IMPORTANT FIX: Save job_id in browser storage
+      localStorage.setItem("job_id", data.job_id);
+
+      // redirect to options page
+      window.location.href =
+        "/options?job_id=" + data.job_id;
+    }
+    else
+    {
+      errorMsg.innerText =
+        data.error || "Upload failed. Try again.";
+
+      errorMsg.style.display = "block";
+
+      nextBtn.innerText = "Upload & Continue";
+      nextBtn.disabled = false;
+    }
+
+  }
+  catch (error)
+  {
+    console.log("Upload error:", error);
+
+    errorMsg.innerText =
+      "Cannot connect to server. Make sure Flask is running.";
+
+    errorMsg.style.display = "block";
+
+    nextBtn.innerText = "Upload & Continue";
+    nextBtn.disabled = false;
+  }
+
+});
+let idleTimer;
+
+function resetTimer() {
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(() => {
+        window.location.href = "/";
+    }, 120000);
+}
+
+document.onload = resetTimer;
+document.onmousemove = resetTimer;
+document.onkeypress = resetTimer;
+
+</script>
+
+
+</body>
+</html>
